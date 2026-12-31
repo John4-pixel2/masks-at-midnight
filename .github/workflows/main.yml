@@ -1,9 +1,7 @@
-Erstelle im Repo den Ordner .github/workflows/ und lege diese Datei dort ab:
-
 name: Deploy masks-at-midnight
 
 on:
-  workflow_dispatch:  # manueller Start über GitHub-UI (Actions → Deploy masks-at-midnight → Run workflow)
+  workflow_dispatch:
   push:
     branches: [ main ]
 
@@ -16,143 +14,10 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Create index.html (Mask Memory demo)
-        run: |
-          cat > index.html << 'EOF'
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mask Memory — masks-at-midnight</title>
-  <meta property="og:title" content="Mask Memory — masks-at-midnight">
-  <meta property="og:description" content="Collaborative mini-app: Mask Memory for Mentor & Mentee.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://john4-pixel2.github.io/masks-at-midnight/">
-  <meta name="twitter:card" content="summary_large_image">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: radial-gradient(circle at 15% -10%, #33205c 0%, #120c22 45%, #07070d 100%); color: #e9e6f4; min-height: 100vh; padding: 24px; line-height: 1.5; }
-    .container { max-width: 700px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 32px; }
-    h1 { font-size: clamp(24px, 6vw, 36px); color: #b79bff; margin-bottom: 8px; }
-    p.lead { color: #b9b2d0; font-size: 16px; }
-    .stats { display: flex; gap: 16px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
-    .stat { background: rgba(24,17,42,.7); border: 1px solid #34264f; padding: 10px 16px; border-radius: 10px; font-size: 14px; color: #c9c2de; }
-    .stat strong { color: #fff; display: block; font-size: 20px; }
-    .game-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-    .card { aspect-ratio: 1; background: linear-gradient(135deg, #7a4dff, #4b8bff); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 42px; cursor: pointer; transition: transform .2s, box-shadow .2s; user-select: none; }
-    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(122,77,255,.3); }
-    .card.revealed { background: #120e1d; border-color: #7a4dff; color: #fff; cursor: default; }
-    .card.matched { background: #122c22; border-color: #2c6b4f; color: #bdf0d7; }
-    .card.hidden .inner { visibility: hidden; }
-    .card .inner { transition: visibility .2s; }
-    .message { text-align: center; margin-top: 24px; font-size: 18px; color: #b79bff; min-height: 28px; }
-    .btn { display: inline-block; padding: 10px 20px; background: #3b82f6; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; margin-top: 16px; text-decoration: none; }
-    .btn:hover { background: #2563eb; }
-    .footer { text-align: center; margin-top: 32px; font-size: 13px; color: #8f88a6; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <h1>🎭 Mask Memory</h1>
-      <p class="lead">masks-at-midnight · Collaborative mini-app for Mentor & Mentee</p>
-    </header>
-    <div class="stats">
-      <div class="stat"><strong id="moves">0</strong> Moves</div>
-      <div class="stat"><strong id="pairs">0</strong>/8 Pairs</div>
-    </div>
-    <div class="game-board" id="board"></div>
-    <div class="message" id="message"></div>
-    <button class="btn" onclick="resetGame()">🔄 Restart</button>
-    <div class="footer">
-      <p>Created for the project "masks-at-midnight" · Instantly playable via GitHub Pages</p>
-      <p>Happy New Year 2027! 🍷✨</p>
-    </div>
-  </div>
-  <script>
-    const emojis = ['🎭','😷','🦹','👺','🤡','😈','👹','👻'];
-    const cards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
-    let moves = 0, pairsFound = 0, firstCard = null, secondCard = null, lock = false;
-    const board = document.getElementById('board'), movesEl = document.getElementById('moves'), pairsEl = document.getElementById('pairs'), msgEl = document.getElementById('message');
-    function createBoard(){board.innerHTML='';cards.forEach((emoji,index)=>{const card=document.createElement('div');card.className='card hidden';card.dataset.index=index;card.dataset.emoji=emoji;card.innerHTML='<span class="inner">'+emoji+'</span>';card.addEventListener('click',()=>flipCard(card));board.appendChild(card);});}
-    function flipCard(card){if(lock)return;if(card.classList.contains('revealed')||card.classList.contains('matched'))return;if(firstCard===card)return;card.classList.remove('hidden');card.classList.add('revealed');if(!firstCard){firstCard=card;return;}secondCard=card;moves++;movesEl.textContent=moves;if(firstCard.dataset.emoji===secondCard.dataset.emoji){firstCard.classList.add('matched');secondCard.classList.add('matched');pairsFound++;pairsEl.textContent=pairsFound+'/8';firstCard=null;secondCard=null;if(pairsFound===emojis.length){msgEl.textContent='🎉 All pairs found!';}}else{lock=true;setTimeout(()=>{firstCard.classList.remove('revealed');firstCard.classList.add('hidden');secondCard.classList.remove('revealed');secondCard.classList.add('hidden');firstCard=null;secondCard=null;lock=false;},1000);}}
-    function resetGame(){moves=0;pairsFound=0;firstCard=null;secondCard=null;lock=false;movesEl.textContent='0';pairsEl.textContent='0/8';msgEl.textContent='';cards.sort(()=>Math.random()-0.5);createBoard();}
-    createBoard();
-  </script>
-</body>
-</html>
-EOF
-
-      - name: Create README.md
-        run: |
-          cat > README.md << 'EOF'
-# masks-at-midnight 🎭
-
-A collaborative mini-app for **Mentor & Mentee** — built to explore, build, and commercialize guided development projects together.
-
-## 🚀 Try it instantly
-
-**Mask Memory** — playable directly in the browser:
-
-🔗 https://john4-pixel2.github.io/masks-at-midnight/
-
-Flip the cards, find all pairs, and see how a simple collaborative app looks and feels. No installation, no login required.
-
-## 💡 What this project is
-
-`masks-at-midnight` is more than a game. It's a **shared workspace prototype** where:
-
-* 👨‍🏫 **Mentor and Mentee work side by side** in the same editor
-* 👁️ **Live preview** shows results immediately
-* 💳 **Credit model** — e.g. 20 credits per new teammate ("Upgrade to invite")
-* 💼 **Commercialization path** — offered later as a guided development service (customer keeps ownership of code and history)
-
-## 🛠️ Tech stack
-
-* HTML / CSS / JavaScript (vanilla, no build step)
-* Hosted via GitHub Pages
-* Designed to connect to our Master Sommelier × Ultron backend (FastAPI, Port 8000) and Mentor Portal (Port 8010)
-
-## 🤝 For Pezman (Mentor)
-
-Welcome! You're invited to explore this workspace.
-
-1. Try the Mask Memory demo above.
-2. Check out the code in this repo — it's yours to fork, extend, and use.
-3. Your feedback shapes the next version. I'll share Mentor Portal login details over a secure channel (Signal or in person).
-
-## 📈 Roadmap
-
-| Phase | Goal |
-|-------|------|
-| 1 | Mini-app demo (Mask Memory) + GitHub Pages |
-| 2 | Backend integration (projects, credits, members) |
-| 3 | Mentor Portal with feedback loops and approval gates |
-| 4 | Commercial service packages (onboarding, guided dev, handover) |
-
-## 📄 License
-
-Private project — all rights reserved by the owner. Customer remains owner of delivered code and history when commercialized.
-
----
-
-*Happy New Year 2027! 🍷✨*
-EOF
-
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html README.md
-          git commit -m "feat: add Mask Memory demo and README" || echo "nothing to commit"
-          git push
-
-      - name: Enable GitHub Pages
-        run: |
-          echo "⚠️  GitHub Pages must be enabled once manually under Settings → Pages (Branch: main, Folder: /root)."
-          echo "After that, the site is live at: https://john4-pixel2.github.io/masks-at-midnight/"
+      - uses: actions/checkout@v4
+      - name: Upload index.html for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
